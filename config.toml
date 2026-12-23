@@ -1,0 +1,19 @@
+# Her gün mesajın atılacağı saat
+time = "00:01"
+timezone = "Europe/Istanbul"
+
+# Kişileri "python streak.py sec" ile seçersen sadece onlara mesaj atılır.
+# Hiç seçmezsen serisi en az bu kadar gün olan herkese atılır:
+min_streak = 20
+
+# Her kişi için bu listeden rastgele biri seçilir
+messages = ["🔥", "seri 🔥", "günaydın seri 🔥"]
+
+# İki mesaj arasında rastgele bekleme (saniye)
+delay = [5, 20]
+
+# Bunlara asla atma, örnek: ["ali", "ayse"] (kişileri elle seçtiysen gerek yok)
+exclude = []
+
+# Tarayıcıyı görmek istersen false yap
+headless = true

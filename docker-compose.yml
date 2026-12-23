@@ -1,0 +1,9 @@
+services:
+  streak:
+    build: .
+    restart: unless-stopped
+    init: true
+    shm_size: 1gb
+    volumes:
+      - ./data:/app/data
+      - ./config.toml:/app/config.toml:ro
