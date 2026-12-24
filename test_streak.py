@@ -1,7 +1,7 @@
 import unittest
 from datetime import date, datetime, timedelta, timezone
 
-from streak import clean_names, count_streak, parse_choice
+from streak import clean_names, count_streak, looks_like_sessionid, parse_choice, session_cookies
 
 TZ = timezone(timedelta(hours=3))
 TODAY = date(2026, 12, 22)
@@ -70,6 +70,19 @@ class Choosing(unittest.TestCase):
 
     def test_clean_names(self):
         self.assertEqual(clean_names(["@Ali ", "", "ayse"]), {"ali", "ayse"})
+
+
+class Cookie(unittest.TestCase):
+    def test_sessionid_format(self):
+        self.assertTrue(looks_like_sessionid("0123456789abcdef" * 2))
+        self.assertFalse(looks_like_sessionid("a" * 160))
+        self.assertFalse(looks_like_sessionid("0123456789ABCDEF" * 2))
+
+    def test_region_cookie(self):
+        def names(idc):
+            return [c["name"] for c in session_cookies("x", idc)]
+        self.assertNotIn("tt-target-idc", names(""))
+        self.assertIn("tt-target-idc", names("alisg"))
 
 
 if __name__ == "__main__":

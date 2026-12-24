@@ -38,6 +38,15 @@ docker compose logs -f
 **Cookies** > `https://www.tiktok.com` > `sessionid` satırındaki değeri kopyalayıp sunucuda
 sorulunca yapıştır. TikTok'tan çıkış yaparsan bu değer geçersiz olur.
 
+- **Application** sekmesi görünmüyorsa üstteki `>>` işaretine tıkla. DevTools Türkçeyse adı **Uygulama**.
+- Filter kutusuna `sessionid` yaz, **Name** sütununda tam `sessionid` yazan satırı al
+  (`sessionid_ss`, `sid_guard`, `msToken` değil). Değer 32 karakterdir (0-9, a-f).
+- Bu değeri kimseye gönderme, sohbetlere yapıştırma; bilen hesabına girer.
+- Sunucu başka ülkedeyse TikTok oturumu tanımayabilir. Bot `cerez` sırasında hesabının bölgesini
+  kendisi bulur (`tt-target-idc` çerezi) ve oturumu kontrol eder; kabul edilmezse hata yazar.
+- Ekransız sunucuda QR ile girmeye çalışma: TikTok yabancı sunucudan girişte SMS/e-posta doğrulaması
+  ister ve sık sık "maksimum deneme sayısına ulaşıldı" der. Çerezle giriş bu doğrulamaya takılmaz.
+
 Kişileri sonradan değiştirmek için 2. adımı tekrar çalıştır, sonra `docker compose restart`.
 
 Farklı ülkedeki bir sunucuda TikTok doğrulama isteyebilir. Bot captcha çözmez, hatayı yazar.

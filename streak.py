@@ -28,10 +28,17 @@ ROW = '[data-e2e="dm-new-conversation-item"]'
 MAX_PAGES = 300  # sohbet başına; sayfa ~20 mesaj
 RETRY_MINUTES = 15
 MAX_TRIES = 5
+ACCOUNT_INFO = "https://www.tiktok.com/passport/web/account/info/?aid=1459"
+# "" = bölge çerezi olmadan; sonra bilinen TikTok veri merkezleri
+REGIONS = ("", "alisg", "useast2a", "useast5", "useast8", "eu-ttp2", "no1a", "maliva")
 
 
 class LoginNeeded(Exception):
     pass
+
+
+def looks_like_sessionid(value):
+    return len(value) == 32 and all(c in "0123456789abcdef" for c in value)
 
 
 def log(text):
@@ -127,19 +134,54 @@ def login():
     raise LoginNeeded("Giriş yapılmadı.")
 
 
-def login_with_cookie():
-    print("Tarayıcında tiktok.com'a gir, F12 > Application > Cookies > sessionid değerini kopyala.")
-    value = getpass("sessionid (yazarken görünmez): ").strip()
-    if not value or any(c.isspace() or c in ";=" for c in value):
-        raise LoginNeeded("Geçersiz değer, sadece sessionid'nin değerini yapıştır.")
+def session_cookies(value, idc=""):
     cookies = [
         dict(name=name, value=value, domain=".tiktok.com", path="/",
              expires=-1, httpOnly=True, secure=True, sameSite="None")
         for name in ("sessionid", "sessionid_ss", "sid_tt")
     ]
+    if idc:
+        cookies.append(dict(name="tt-target-idc", value=idc, domain=".tiktok.com", path="/",
+                            expires=time.time() + 365 * 86400, httpOnly=False, secure=True, sameSite="None"))
+    return cookies
+
+
+def find_region(value):
+    """Oturumun açıldığı TikTok bölgesini bulur; hiçbirinde açılmazsa None.
+
+    Hesaplar farklı veri merkezlerinde tutulur. Sunucu başka ülkedeyse (ör. Türkiye
+    hesabı, Almanya sunucusu) tt-target-idc çerezi olmadan oturum geçersiz sayılır.
+    """
+    with sync_playwright() as p:
+        for idc in REGIONS:
+            ctx = p.request.new_context(storage_state={"cookies": session_cookies(value, idc), "origins": []})
+            try:
+                data = ctx.get(ACCOUNT_INFO, timeout=30_000).json().get("data") or {}
+            except (BrowserError, ValueError):
+                data = {}
+            finally:
+                ctx.dispose()
+            if data.get("user_id"):
+                return idc
+    return None
+
+
+def login_with_cookie():
+    print("Tarayıcında tiktok.com'a gir, F12 > Application > Cookies > sessionid değerini kopyala.")
+    value = getpass("sessionid (yazarken görünmez): ").strip()
+    if not value or any(c.isspace() or c in ";=" for c in value):
+        raise LoginNeeded("Geçersiz değer, sadece sessionid'nin değerini yapıştır.")
+    if not looks_like_sessionid(value):
+        log(f"Uyarı: sessionid genelde 32 karakterdir (0-9, a-f), bu {len(value)} karakter. "
+            "Name sütununda tam 'sessionid' yazan satırı kopyaladığından emin ol.")
+    log("Oturum kontrol ediliyor...")
+    idc = find_region(value)
+    if idc is None:
+        raise LoginNeeded("TikTok bu sessionid'yi kabul etmedi. Doğru satırı kopyaladığından ve "
+                          "tarayıcıda TikTok'tan çıkış yapmadığından emin ol.")
     SESSION.parent.mkdir(exist_ok=True)
-    SESSION.write_text(json.dumps({"cookies": cookies, "origins": []}), encoding="utf-8")
-    log("Kaydedildi. Şimdi 'python streak.py sec' ile kişileri seç.")
+    SESSION.write_text(json.dumps({"cookies": session_cookies(value, idc), "origins": []}), encoding="utf-8")
+    log("Giriş tamam" + (f" (hesap bölgesi: {idc})" if idc else "") + ". Şimdi 'python streak.py sec' ile kişileri seç.")
 
 
 def open_messages(context):
